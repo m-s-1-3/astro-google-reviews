@@ -13,6 +13,7 @@
  *  No script, no motion: a row of cards and nothing to wait for.
  */
 import type { PlaceReviews, ReviewsLabels } from './types.ts';
+import { safeHttpUrl } from './safe-url.ts';
 
 interface Props {
   place: PlaceReviews;
@@ -34,6 +35,7 @@ const fill = (text: string, rating: number) =>
 
 /** Share of the star row that is coloured. */
 const share = (rating: number) => `${Math.max(0, Math.min(5, rating)) * 20}%`;
+const placeUrl = safeHttpUrl(place.url);
 const initial = (name: string) => (name.trim()[0] ?? '?').toUpperCase();
 const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.100 1.100-6.500L2.600 9.400l6.500-.9z';
 ---
@@ -44,7 +46,9 @@ const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.1
       <span class="gr-stars-row" aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <svg viewBox="0 0 24 24"><path d={STAR} /></svg>)}</span>
       <span class="gr-stars-row gr-stars-on" style={`width:${share(place.rating)}`} aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <svg viewBox="0 0 24 24"><path d={STAR} /></svg>)}</span>
     </span>
-    <a class="gr-count" href={place.url} target="_blank" rel="noopener">{fill(labels.count, place.rating)}</a>
+    {placeUrl
+      ? <a class="gr-count" href={placeUrl} target="_blank" rel="noopener">{fill(labels.count, place.rating)}</a>
+      : <span class="gr-count">{fill(labels.count, place.rating)}</span>}
   </div>
 
   {place.reviews.length > 0 && (
@@ -52,8 +56,8 @@ const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.1
       {place.reviews.map((review) => (
         <li class="gr-card">
           <div class="gr-head">
-            {photos && review.authorPhoto
-              ? <img class="gr-face" src={review.authorPhoto} alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+            {photos && safeHttpUrl(review.authorPhoto)
+              ? <img class="gr-face" src={safeHttpUrl(review.authorPhoto)} alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
               : <span class="gr-face gr-initial" aria-hidden="true">{initial(review.author)}</span>}
             <span class="gr-who">
               <span class="gr-author">{review.author}</span>
@@ -65,7 +69,7 @@ const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.1
             <span class="gr-stars-row gr-stars-on" style={`width:${share(review.rating)}`} aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <svg viewBox="0 0 24 24"><path d={STAR} /></svg>)}</span>
           </span>
           <p class="gr-text">{review.text}</p>
-          {review.url && <a class="gr-more" href={review.url} target="_blank" rel="noopener">{labels.more}</a>}
+          {safeHttpUrl(review.url) && <a class="gr-more" href={safeHttpUrl(review.url)} target="_blank" rel="noopener">{labels.more}</a>}
         </li>
       ))}
     </ul>
