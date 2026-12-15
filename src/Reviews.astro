@@ -282,7 +282,7 @@ const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.1
   /* The arrow pair never lies over the cards. On phones it stands centred
      under the strip. From 40rem it sits above the strip, flush right, in the
      room the band keeps free (`--gr-steps-room`); `--gr-step-lift` is the
-     distance from the strip's top edge up to the buttons' lower edge, so a
+     distance from the cards' top edge up to the buttons' lower edge, so a
      site can move the pair into the row of its own heading. */
   .gr-steps { display: none; justify-content: center; gap: .75rem; margin-top: var(--gr-gap, 1.5rem); }
   .gr-step {
@@ -299,7 +299,7 @@ const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.1
   .gr-slider[data-gr-ready]:not([data-gr-fits]) .gr-steps { display: flex; }
   @media (min-width: 40rem) {
     .gr-band { margin-top: var(--gr-steps-room, calc(var(--gr-step-size, 2.75rem) + var(--gr-gap, 1.5rem))); }
-    .gr-steps { position: absolute; right: 0; bottom: calc(100% + var(--gr-step-lift, .75rem)); margin-top: 0; z-index: 1; }
+    .gr-steps { position: absolute; right: 0; bottom: calc(100% + var(--gr-step-lift, .75rem) - var(--gr-room, .75rem)); margin-top: 0; z-index: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
     .gr-strip { scroll-behavior: auto; }

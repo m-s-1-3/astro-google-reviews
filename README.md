@@ -200,7 +200,7 @@ import Icon from '../components/Icon.astro';
 - Arrow buttons come as one pair that never lies over the cards: centred
   under the strip on phones, above the strip and flush right from 40rem
   (`--gr-steps-room` is the room kept free for it, `--gr-step-lift` the
-  distance from the strip's top edge to the buttons, so a site can move the
+  distance from the cards' top edge to the buttons, so a site can move the
   pair into the row of its own heading). They appear only once the script
   runs and only when the cards do not fit. They go round: from the last card
   back to the first and the other way. The look is quiet: transparent, a
