@@ -1,0 +1,27 @@
+{
+  "scope": "branch",
+  "ref": "feat/reviews-slider",
+  "label": "branch-feat-reviews-slider",
+  "base": "aa527d991ee71734b663168cc519ca31c4a6a4bc",
+  "target": "5be32993f88de4da16b1ee7e0a7ac458f171d58d",
+  "full": false,
+  "files": [
+    "README.md",
+    "package-lock.json",
+    "package.json",
+    "src/Reviews.astro",
+    "src/SliderScript.astro",
+    "src/slider.ts",
+    "src/types.ts",
+    "test/fixture/.astro/content.d.ts",
+    "test/fixture/.astro/types.d.ts",
+    "test/fixture/src/pages/grid.astro",
+    "test/fixture/src/pages/slider-default-icons.astro",
+    "test/fixture/src/pages/slider-single.astro",
+    "test/fixture/src/pages/slider.astro",
+    "test/fixture/src/place.ts",
+    "test/render.test.ts",
+    "test/slider.test.ts"
+  ],
+  "run": "5be32993f88d-1e112194"
+}
