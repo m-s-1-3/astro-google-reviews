@@ -12,9 +12,11 @@
  *
  *  Two layouts. `grid` (the default) is a wall of cards with no script and
  *  no motion. `slider` puts the cards side by side in one strip that scrolls
- *  sideways: swipe, trackpad and arrow keys work by CSS alone, arrow buttons
- *  and "read more" come with a small script (see `slider.ts`). The icons of
- *  the arrow buttons are the site's: slots `prev` and `next`.
+ *  sideways: swipe, trackpad and arrow keys work by CSS alone. Each card is
+ *  a button that opens the whole review in a large view modelled on the
+ *  lightbox of `@ms/astro-gallery` (leafing round, swipe, arrow keys). That
+ *  and the arrow buttons of the strip come with a small script (see
+ *  `slider.ts`). The icons are the site's: slots `prev`, `next`, `close`.
  */
 import type { PlaceReviews, ReviewsLabels } from './types.ts';
 import { safeHttpUrl } from './safe-url.ts';
@@ -31,16 +33,32 @@ interface Props {
   class?: string;
   /** `grid` (default): cards that wrap. `slider`: one row that scrolls sideways. */
   layout?: 'grid' | 'slider';
+  /** The line with the average, the stars and the count. On by default. Off,
+   *  the source line under the reviews links to the place on Google instead. */
+  summary?: boolean;
 }
 
-const { place, labels, locale = 'de-DE', photos = false, class: extra = '', layout = 'grid' } = Astro.props;
+const { place, labels, locale = 'de-DE', photos = false, class: extra = '', layout = 'grid', summary = true } = Astro.props;
 const slider = layout === 'slider';
 
 /** More than one block on a page is allowed: ids come from a build-wide counter. */
 const counter = globalThis as { __grSliderId?: number };
 const stripId = slider ? `gr-strip-${(counter.__grSliderId = (counter.__grSliderId ?? 0) + 1)}` : undefined;
-const hasPrev = Astro.slots.has('prev');
-const hasNext = Astro.slots.has('next');
+/** The site's icons, rendered once and used twice (strip and large view). */
+const icon = async (name: string, fallback: string) =>
+  Astro.slots.has(name) ? await Astro.slots.render(name) : `<svg class="gr-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="${fallback}" /></svg>`;
+const prevIcon = slider ? await icon('prev', 'M15 18l-6-6 6-6') : '';
+const nextIcon = slider ? await icon('next', 'M9 18l6-6-6-6') : '';
+const closeIcon = slider ? await icon('close', 'M6 6l12 12M18 6L6 18') : '';
+/** Raw HTML on purpose: a <style> in the template would be taken by Astro as
+ *  the component's own stylesheet and applied with script on as well. */
+const NOSCRIPT_FULL_TEXT = '<noscript><style>.gr-slider .gr-text{display:block;-webkit-line-clamp:unset;line-clamp:none;overflow:visible}</style></noscript>';
+const dateFormat = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+/** The large view gives the date itself where it is known, else Google's "3 months ago". */
+const longDate = (iso?: string) => {
+  const d = iso ? new Date(iso) : null;
+  return d && !Number.isNaN(d.getTime()) ? dateFormat.format(d) : '';
+};
 
 const decimal = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat(locale);
@@ -54,7 +72,7 @@ const initial = (name: string) => (name.trim()[0] ?? '?').toUpperCase();
 const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.100 1.100-6.500L2.600 9.400l6.500-.9z';
 ---
 <div class:list={['gr', { 'gr-slider': slider }, extra]} data-gr-slider={slider ? '' : undefined}>
-  <div class="gr-summary">
+  {summary && <div class="gr-summary">
     <span class="gr-score">{decimal.format(place.rating)}</span>
     <span class="gr-stars" role="img" aria-label={fill(labels.stars, place.rating)}>
       <span class="gr-stars-row" aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <svg viewBox="0 0 24 24"><path d={STAR} /></svg>)}</span>
@@ -63,7 +81,7 @@ const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.1
     {placeUrl
       ? <a class="gr-count" href={placeUrl} target="_blank" rel="noopener">{fill(labels.count, place.rating)}</a>
       : <span class="gr-count">{fill(labels.count, place.rating)}</span>}
-  </div>
+  </div>}
 
   {place.reviews.length > 0 && !slider && (
     <ul class="gr-list">
@@ -94,49 +112,93 @@ const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.1
       {/* Focusable, so the arrow keys scroll it; labelled, so a screen reader
           says what the focus landed on. */}
       <ul class="gr-list gr-strip" id={stripId} data-gr-strip tabindex="0" aria-label={labels.list ?? labels.source}>
-        {place.reviews.map((review) => {
+        {place.reviews.map((review, i) => {
           const photo = photos ? safeHttpUrl(review.authorPhoto) : undefined;
           const more = safeHttpUrl(review.url);
           return (
             <li class="gr-card">
-              <div class="gr-head">
-                {photo
-                  ? <img class="gr-face" src={photo} alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
-                  : <span class="gr-face gr-initial" aria-hidden="true">{initial(review.author)}</span>}
-                <span class="gr-who">
-                  <span class="gr-author">{review.author}</span>
-                  <span class="gr-when">{review.relativeTime}</span>
+              {/* The whole card is the button that opens the large view. No
+                  link inside: the link to Google lives in the large view. */}
+              <button type="button" class="gr-open" data-gr-open={i} aria-haspopup="dialog">
+                <span class="gr-head">
+                  {photo
+                    ? <img class="gr-face" src={photo} alt="" width="48" height="48" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                    : <span class="gr-face gr-initial" aria-hidden="true">{initial(review.author)}</span>}
+                  <span class="gr-who">
+                    <span class="gr-author">{review.author}</span>
+                    <span class="gr-when">{review.relativeTime}</span>
+                  </span>
                 </span>
-              </div>
-              <span class="gr-stars gr-stars-small" role="img" aria-label={fill(labels.stars, review.rating)}>
-                <span class="gr-stars-row" aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <svg viewBox="0 0 24 24"><path d={STAR} /></svg>)}</span>
-                <span class="gr-stars-row gr-stars-on" style={`width:${share(review.rating)}`} aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <svg viewBox="0 0 24 24"><path d={STAR} /></svg>)}</span>
-              </span>
-              <p class="gr-text">{review.text}</p>
-              {/* The foot row is there for every card, so "read more" appearing
-                  in it (script, only for texts cut short) moves nothing. */}
-              <div class="gr-foot">
-                <button type="button" class="gr-toggle" data-gr-toggle aria-expanded="false" hidden
-                  data-gr-more={labels.readMore ?? 'Read more'} data-gr-less={labels.readLess ?? 'Show less'}>{labels.readMore ?? 'Read more'}</button>
-                {more && <a class="gr-more" href={more} target="_blank" rel="noopener">{labels.more}</a>}
-              </div>
+                <span class="gr-stars gr-stars-small" role="img" aria-label={fill(labels.stars, review.rating)}>
+                  <span class="gr-stars-row" aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <svg viewBox="0 0 24 24"><path d={STAR} /></svg>)}</span>
+                  <span class="gr-stars-row gr-stars-on" style={`width:${share(review.rating)}`} aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <svg viewBox="0 0 24 24"><path d={STAR} /></svg>)}</span>
+                </span>
+                <span class="gr-text">{review.text}</span>
+              </button>
+              {/* Without script the button opens nothing: the text is shown in
+                  full (style below) and the link to Google stands here. */}
+              {more && <noscript><a class="gr-more gr-nojs" href={more} target="_blank" rel="noopener">{labels.more}</a></noscript>}
             </li>
           );
         })}
       </ul>
+      <Fragment set:html={NOSCRIPT_FULL_TEXT} />
 
       {/* Hidden until the script is there: without it they would do nothing.
-          They lie over the strip's edges, so showing them moves nothing. */}
+          They lie over the strip's edges, so showing them moves nothing. They
+          go round: after the last card comes the first. */}
       <button type="button" class="gr-step gr-step-prev" data-gr-step="-1" aria-controls={stripId} aria-label={labels.prev ?? 'Previous reviews'}>
-        {hasPrev ? <slot name="prev" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>}
+        <Fragment set:html={prevIcon} />
       </button>
       <button type="button" class="gr-step gr-step-next" data-gr-step="1" aria-controls={stripId} aria-label={labels.next ?? 'Next reviews'}>
-        {hasNext ? <slot name="next" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>}
+        <Fragment set:html={nextIcon} />
       </button>
+
+      {/* The large view: a native modal dialog, so Escape, the focus trap and
+          the inert page behind come from the browser. Closed, it is not
+          rendered at all, so a screen reader meets each review once. */}
+      <dialog class="gr-big" data-gr-big aria-label={labels.dialog ?? labels.source}>
+        <div class="gr-view" data-gr-view>
+          <div class="gr-track" data-gr-track>
+            {place.reviews.map((review) => {
+              const more = safeHttpUrl(review.url);
+              const date = longDate(review.publishedAt);
+              return (
+                <div class="gr-slide">
+                  <article class="gr-sheet">
+                    <header class="gr-head">
+                      <span class="gr-face gr-initial" aria-hidden="true">{initial(review.author)}</span>
+                      <span class="gr-who">
+                        <span class="gr-author">{review.author}</span>
+                        <span class="gr-when">{date ? <time datetime={review.publishedAt}>{date}</time> : review.relativeTime}</span>
+                      </span>
+                    </header>
+                    <span class="gr-stars gr-stars-small" role="img" aria-label={fill(labels.stars, review.rating)}>
+                      <span class="gr-stars-row" aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <svg viewBox="0 0 24 24"><path d={STAR} /></svg>)}</span>
+                      <span class="gr-stars-row gr-stars-on" style={`width:${share(review.rating)}`} aria-hidden="true">{[0, 1, 2, 3, 4].map(() => <svg viewBox="0 0 24 24"><path d={STAR} /></svg>)}</span>
+                    </span>
+                    {/* A long text scrolls here, the rest of the sheet stays put. */}
+                    <div class="gr-body"><p class="gr-full">{review.text}</p></div>
+                    {more && <a class="gr-more" href={more} target="_blank" rel="noopener">{labels.more}</a>}
+                  </article>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+        <button type="button" class="gr-btn gr-close" data-gr-close aria-label={labels.close ?? 'Close'}><Fragment set:html={closeIcon} /></button>
+        {place.reviews.length > 1 && <>
+          <button type="button" class="gr-btn gr-prev" data-gr-go="-1" aria-label={labels.prev ?? 'Previous review'}><Fragment set:html={prevIcon} /></button>
+          <button type="button" class="gr-btn gr-next" data-gr-go="1" aria-label={labels.next ?? 'Next review'}><Fragment set:html={nextIcon} /></button>
+          <p class="gr-at" aria-live="polite"><span data-gr-at>1</span> / <span>{place.reviews.length}</span></p>
+        </>}
+      </dialog>
     </div>
   )}
 
-  <p class="gr-source">{labels.source}</p>
+  {!summary && placeUrl
+    ? <p class="gr-source"><a href={placeUrl} target="_blank" rel="noopener">{labels.source}</a></p>
+    : <p class="gr-source">{labels.source}</p>}
 </div>
 
 {slider && <SliderScript />}
@@ -180,46 +242,121 @@ const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.1
   .gr-more { margin-top: auto; font-size: .9em; color: var(--gr-accent, #1a73e8); text-decoration: underline; text-underline-offset: .2em; }
   .gr-source { margin: var(--gr-gap, 1.5rem) 0 0; text-align: center; font-size: .85em; color: var(--gr-muted, rgb(0 0 0 / .6)); }
 
-  /* Slider. The strip scrolls by itself (swipe, trackpad, arrow keys once it
-     has the focus); the script only adds the buttons and "read more". */
+  .gr-source a { color: inherit; text-decoration: underline; text-underline-offset: .2em; }
+
+  /* ── Slider ─────────────────────────────────────────────────────────────
+     The strip scrolls by itself (swipe, trackpad, arrow keys once it has the
+     focus). `--gr-room` is space around the cards for the hover zoom: the
+     strip is that much larger than its box (negative margin) so nothing is
+     cut at its edges and nothing around it moves. */
   .gr-band { position: relative; margin-top: var(--gr-gap, 1.5rem); }
   .gr-strip {
-    display: flex; margin: 0; padding: .25rem; gap: var(--gr-gap, 1.5rem);
+    display: flex; gap: var(--gr-gap, 1.5rem);
+    margin: calc(-1 * var(--gr-room, .75rem)); padding: var(--gr-room, .75rem);
     overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
-    scroll-snap-type: x mandatory; scroll-padding-inline: .25rem; scroll-behavior: smooth;
+    scroll-snap-type: x mandatory; scroll-padding-inline: var(--gr-room, .75rem); scroll-behavior: smooth;
     scrollbar-width: none;
   }
   .gr-strip::-webkit-scrollbar { display: none; }
-  .gr-strip:focus-visible { outline: 2px solid var(--gr-accent, #1a73e8); outline-offset: 2px; border-radius: var(--gr-radius, 1rem); }
+  .gr-strip:focus-visible { outline: 2px solid var(--gr-accent, #1a73e8); outline-offset: -2px; border-radius: var(--gr-radius, 1rem); }
   /* The next card is cut off at the edge: that is the hint that there is more. */
-  .gr-strip > .gr-card { flex: 0 0 var(--gr-slide, min(85%, 22rem)); scroll-snap-align: start; }
-  .gr-foot { margin-top: auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; min-height: 1.5em; }
-  .gr-foot .gr-more { margin-top: 0; }
-  .gr-toggle {
-    padding: 0; border: 0; background: none; font: inherit; font-size: .9em; font-weight: 600; cursor: pointer;
-    color: var(--gr-accent, #1a73e8); text-decoration: underline; text-underline-offset: .2em;
+  .gr-strip > .gr-card {
+    flex: 0 0 var(--gr-slide, min(85%, 22rem)); scroll-snap-align: start;
+    padding: 0; gap: 0; transition: transform .3s cubic-bezier(.22, .61, .36, 1), box-shadow .3s ease;
   }
-  .gr-toggle[hidden] { display: none; }
-  .gr-card[data-gr-open] .gr-text { display: block; -webkit-line-clamp: unset; line-clamp: none; overflow: visible; }
+  .gr-open {
+    flex: 1 1 auto; align-self: stretch; display: flex; flex-direction: column; align-items: flex-start; gap: .9rem;
+    margin: 0; padding: 1.5rem; border: 0; border-radius: inherit; background: none;
+    color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .gr-open:focus-visible { outline: 2px solid var(--gr-accent, #1a73e8); outline-offset: 2px; }
+  .gr-nojs { display: inline-block; margin: 0 1.5rem 1.5rem; }
+  /* Only where a mouse hovers, never under a finger (no hover that sticks),
+     and not for reduced motion. A transform moves no neighbour. */
+  @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .gr-strip > .gr-card:hover { transform: scale(var(--gr-hover-scale, 1.03)); box-shadow: var(--gr-hover-shadow, 0 12px 30px rgb(0 0 0 / .25)); }
+  }
 
   .gr-step {
     position: absolute; top: 50%; z-index: 1; display: none; place-items: center;
     width: var(--gr-step-size, 3rem); height: var(--gr-step-size, 3rem); padding: 0; border-radius: 50%;
     border: var(--gr-step-border, 1px solid rgb(0 0 0 / .12)); background: var(--gr-step-bg, #fff); color: var(--gr-step-color, currentColor);
     box-shadow: var(--gr-step-shadow, 0 2px 8px rgb(0 0 0 / .15)); cursor: pointer;
-    transform: translateY(-50%); transition: opacity .2s;
+    transform: translateY(-50%);
   }
   .gr-step-prev { left: calc(var(--gr-step-size, 3rem) / -2); }
   .gr-step-next { right: calc(var(--gr-step-size, 3rem) / -2); }
-  .gr-step > svg { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .gr-chevron { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
   .gr-step:focus-visible { outline: 2px solid var(--gr-accent, #1a73e8); outline-offset: 2px; }
-  .gr-step[aria-disabled='true'] { opacity: .35; cursor: default; }
   /* Buttons only with a mouse or trackpad, only with the script, only when there is somewhere to go. */
   @media (hover: hover) and (pointer: fine) {
     .gr-slider[data-gr-ready]:not([data-gr-fits]) .gr-step { display: grid; }
   }
   @media (prefers-reduced-motion: reduce) {
     .gr-strip { scroll-behavior: auto; }
-    .gr-step { transition: none; }
+    .gr-strip > .gr-card { transition: none; }
+  }
+
+  /* ── The large view ──────────────────────────────────────────────────────
+     Looks and moves like the lightbox of @ms/astro-gallery: a near-black
+     backdrop over the whole window, the review in the middle with its
+     neighbours small and faded to either side, square outlined buttons
+     (close top right, arrows at the sides) and the counter at the bottom on
+     the accent colour. Same names for the same things: `--gr-big-*`. */
+  .gr-big {
+    position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none;
+    margin: 0; padding: 0; border: 0; background: var(--gr-big-backdrop, rgb(12 12 13 / .96));
+    color: var(--gr-big-color, #fff); overflow: hidden; overscroll-behavior: contain;
+  }
+  .gr-big::backdrop { background: transparent; }
+  html:has(.gr-big[open]) { overflow: hidden; }
+  .gr-view { position: absolute; inset: 0; overflow: hidden; touch-action: pan-y; z-index: 1; }
+  .gr-track { display: flex; height: 100%; will-change: transform; }
+  .gr-slide {
+    position: relative; flex: 0 0 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    padding: clamp(4.25rem, 8vh, 5.5rem) clamp(1rem, 4vw, 3rem) 4.5rem; will-change: transform, opacity;
+  }
+  .gr-sheet {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 1rem;
+    width: min(100%, var(--gr-big-width, 40rem)); max-height: 100%; padding: clamp(1.25rem, 4vw, 2.25rem);
+    border: var(--gr-big-border, 4px) solid var(--gr-big-accent, var(--gr-accent, #1a73e8)); border-radius: var(--gr-big-radius, 0);
+    background: var(--gr-card, #fff); color: var(--gr-big-text, inherit); text-align: left;
+  }
+  .gr-body {
+    flex: 0 1 auto; min-height: 0; align-self: stretch; overflow-y: auto; overscroll-behavior: contain;
+    scrollbar-width: none; touch-action: pan-y;
+  }
+  .gr-body::-webkit-scrollbar { display: none; }
+  .gr-full { margin: 0; white-space: pre-line; font-size: 1.05em; line-height: 1.6; }
+  .gr-sheet .gr-more { margin-top: 0; flex: none; }
+  .gr-btn {
+    position: absolute; z-index: 3; display: grid; place-items: center; padding: 0;
+    border: 3px solid var(--gr-big-color, #fff); border-radius: var(--gr-big-radius, 0);
+    background: transparent; color: var(--gr-big-color, #fff); cursor: pointer;
+    transition: transform .1s ease, background .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .gr-btn:hover { background: var(--gr-big-accent, var(--gr-accent, #1a73e8)); border-color: var(--gr-big-accent, var(--gr-accent, #1a73e8)); color: var(--gr-big-on-accent, #fff); }
+  .gr-btn:active { transform: translate(3px, 3px); }
+  .gr-btn:focus-visible { outline: 2px solid var(--gr-big-color, #fff); outline-offset: 3px; }
+  .gr-btn svg { width: 1.6rem; height: 1.6rem; }
+  .gr-close { top: 1rem; right: 1rem; width: 52px; height: 52px; }
+  .gr-prev, .gr-next { top: 50%; margin-top: -29px; width: 58px; height: 58px; }
+  .gr-prev { left: 1rem; }
+  .gr-next { right: 1rem; }
+  .gr-at {
+    position: absolute; z-index: 3; bottom: 1.1rem; left: 50%; transform: translateX(-50%);
+    margin: 0; padding: .3rem 1rem; border-radius: var(--gr-big-radius, 0);
+    background: var(--gr-big-accent, var(--gr-accent, #1a73e8)); color: var(--gr-big-on-accent, #fff);
+    font-variant-numeric: tabular-nums;
+  }
+  /* Where there is a finger, swiping is the gesture and buttons on the
+     review would be in the way of it (as in the gallery). */
+  @media (pointer: coarse), (max-width: 40rem) {
+    .gr-prev, .gr-next { display: none; }
+    .gr-close { width: 42px; height: 42px; border-width: 2px; }
+    .gr-slide { padding-inline: 1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .gr-track, .gr-slide { transition: none !important; }
   }
 </style>

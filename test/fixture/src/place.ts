@@ -12,7 +12,8 @@ export const place: PlaceReviews = {
     rating: n === 1 ? 4 : 5,
     text: `Testtext ${n}. `.repeat(n * 10),
     relativeTime: 'vor 2 Monaten',
-    url: `https://maps.google.com/review/${n}`,
+    publishedAt: n === 1 ? '2026-10-01T10:00:00Z' : undefined,
+    url: n === 5 ? 'javascript:alert(1)' : `https://maps.google.com/review/${n}`,
   })),
 };
 

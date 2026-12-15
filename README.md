@@ -168,55 +168,82 @@ review it has seen, so with `fetchServiceReviews` you can show more; for
 ## Slider layout (since 1.2.0)
 
 `layout="slider"` puts the cards side by side in one row that scrolls
-sideways. The default stays `grid`: without the prop nothing changes, not the
-markup and not the absence of any script.
+sideways, and each card opens the whole review in a large view. The default
+stays `grid`: without the prop nothing changes, not the markup and not the
+absence of any script.
 
 ```astro
 ---
 import Icon from '../components/Icon.astro';
 ---
-<Reviews place={place} layout="slider" labels={{
+<Reviews place={place} layout="slider" summary={false} labels={{
   stars: '{rating} von 5 Sternen',
   count: '{count} Bewertungen auf Google',
   more: 'Auf Google ansehen',
   source: 'Bewertungen von Google',
-  prev: 'Vorherige Bewertungen',
-  next: 'Nächste Bewertungen',
-  readMore: 'Weiterlesen',
-  readLess: 'Weniger anzeigen',
+  prev: 'Vorherige Bewertung',
+  next: 'Nächste Bewertung',
+  close: 'Schließen',
+  dialog: 'Kundenbewertung',
 }}>
   <Icon slot="prev" name="chevron-left" />
   <Icon slot="next" name="chevron-right" />
+  <Icon slot="close" name="x" />
 </Reviews>
 ```
 
-- **Scrolling is native.** Swipe, trackpad and (once the strip has the focus)
-  the arrow keys move it; it snaps to the cards. No autoplay. The next card is
-  cut off at the edge, which shows that there is more. Without JavaScript all
-  of this still works.
-- **Arrow buttons** appear only with a mouse or trackpad
-  (`hover: hover` and `pointer: fine`), only once the script runs and only
-  when the cards do not fit. At the start and at the end they are
-  `aria-disabled` (not `disabled`, so the keyboard focus stays where it is).
+**The strip**
+
+- Scrolling is native: swipe, trackpad and (once the strip has the focus) the
+  arrow keys; it snaps to the cards. No autoplay, no visible scrollbar. The
+  next card is cut off at the edge, which shows that there is more.
+- Arrow buttons appear only with a mouse or trackpad (`hover: hover` and
+  `pointer: fine`), only once the script runs and only when the cards do not
+  fit. They go round: from the last card back to the first and the other way.
   They lie over the edges of the strip, so showing them moves nothing.
-- **Icons are the site's:** slots `prev` and `next`. Without them the buttons
-  draw a plain chevron.
-- **Long texts** are cut after `--gr-lines` lines. Where a text really was cut,
-  the script shows "read more" (`labels.readMore` / `labels.readLess`) next to
-  the link to Google, in a foot row every card has anyway. Cards in the row
-  are equally high.
-- **Reduced motion:** with `prefers-reduced-motion: reduce` the arrows jump
-  instead of gliding.
-- **Script and CSP:** one small module script, written into the page only
-  where a slider is rendered; no inline handlers. If the site lists script
-  hashes in its CSP, the hash of this script has to be added (and renewed when
-  the package changes it). It also runs after Astro's client-side navigation
-  (`astro:page-load`).
-- **No visible scrollbar** on the strip.
+  Swiping itself has ends; an endless strip like the gallery's (`loop`) needs
+  copies of every card and repositioning in the middle of gestures, which was
+  not worth it for a handful of reviews.
+- Every card is one button (no link inside), cut after `--gr-lines` lines,
+  all cards equally high. With a mouse it grows a little on hover
+  (`--gr-hover-scale`, 1.03); there is room around the cards for that
+  (`--gr-room`), so nothing is cut at the edges and nothing moves. No zoom
+  for reduced motion, none on touch screens.
+- A click, a tap, Enter or Space opens the large view; the end of a swipe
+  does not.
+
+**The large view** looks and behaves like the lightbox of
+`@ms/astro-gallery`: near-black backdrop, square outlined close button top
+right, arrows at the sides (hidden on touch screens and narrow windows), the
+counter on the accent colour at the bottom. The review grows out of its card
+and goes back into it. Arrow buttons, arrow keys and a sideways swipe leaf
+through the reviews, round and round with the same soft step at the end as
+anywhere else; with only one review there are no arrows and no counter. It
+shows name, stars, the date (`publishedAt`, else Google's relative time), the
+whole text and the link to Google (new tab). A long text scrolls inside the
+sheet without a visible scrollbar while the link stays in view; vertical
+scrolling and sideways swiping do not get in each other's way. Escape, a click
+beside the review and the close button close it; the strip then stands at the
+review shown last and the focus is on its card.
+
+It is a native `<dialog>` (Escape, focus trap, inert page from the browser);
+the gallery's code is not reused, because it is an inline script bound to its
+picture markup.
+
+**Without JavaScript** the strip still scrolls and the cards show their whole
+text with the link to Google under it.
+
+**`summary={false}`** (any layout) leaves out the line with average, stars
+and count; the source line then links to the place on Google.
+
+**Script and CSP:** one module script, written into the page only where a
+slider is rendered; no inline handlers. Astro inlines it or emits it as a
+same-origin file depending on its size; inlined, its hash belongs in the
+site's CSP.
 
 Labels for the slider (all optional; English fallbacks): `prev`, `next`,
-`list` (name of the strip for screen readers, defaults to `source`),
-`readMore`, `readLess`.
+`close`, `list` (name of the strip, defaults to `source`), `dialog` (name of
+the large view, defaults to `source`).
 
 ## Styling
 
@@ -243,6 +270,16 @@ it**:
 | `--gr-step-color` | `currentColor` | slider: button icon |
 | `--gr-step-border` | `1px solid rgb(0 0 0 / .12)` | slider: button border |
 | `--gr-step-shadow` | `0 2px 8px rgb(0 0 0 / .15)` | slider: button shadow |
+| `--gr-room` | `.75rem` | slider: room around the cards for the hover zoom |
+| `--gr-hover-scale` | `1.03` | slider: card size on hover |
+| `--gr-hover-shadow` | `0 12px 30px rgb(0 0 0 / .25)` | slider: card shadow on hover |
+| `--gr-big-backdrop` | `rgb(12 12 13 / .96)` | large view: background |
+| `--gr-big-accent` | `--gr-accent` | large view: sheet border, counter, button hover |
+| `--gr-big-on-accent` | `#fff` | large view: text on the accent |
+| `--gr-big-color` | `#fff` | large view: buttons |
+| `--gr-big-radius` | `0` | large view: corners of sheet, buttons, counter |
+| `--gr-big-border` | `4px` | large view: sheet border width |
+| `--gr-big-width` | `40rem` | large view: sheet width |
 
 ```css
 .my-reviews { --gr-accent: #3f7d1f; --gr-radius: 1.5rem; }
@@ -270,16 +307,18 @@ npm test
 
 Cases against a mocked `fetch` (`test/fetch.test.ts` for Google, `test/service.test.ts` for grapi): URL and headers of the request, the
 mapping to `PlaceReviews`, the filters, a place without reviews, refusal and
-outage. `test/slider.test.ts` covers the arithmetic of the slider (edges,
-step width); `test/render.test.ts` builds the fixture site in `test/fixture/`
-with Astro and checks the rendered grid (unchanged, no script) and slider
-(strip, labels, slots, one script). The names in the test data are placeholders on purpose ("Testperson
+outage. `test/slider.test.ts` covers the arithmetic of the slider (edges, step width,
+going round, the look of neighbouring slides); `test/render.test.ts` builds
+the fixture site in `test/fixture/` with Astro and checks the rendered grid
+(unchanged, no script) and slider (cards as buttons without links, large view
+with full texts and links, labels, slots, a single review, the fallback
+without script, one script). The names in the test data are placeholders on purpose ("Testperson
 A") — nothing in them may be mistaken for a real review.
 
 ## Used by
 
 - `zap_ambroz` — fetched while building; without a key or without reviews the
   site shows statements from the practice instead
-- `dl-lehmann` — via grapi, as a slider on the home page
+- `dl-lehmann` — via grapi, as a slider without the summary on the home page
 - `lvm-stephan` — two places, fetched while building, with recorded reviews as
   fallback

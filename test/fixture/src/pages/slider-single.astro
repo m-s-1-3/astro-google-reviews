@@ -1,0 +1,5 @@
+---
+import Reviews from '../../../../src/Reviews.astro';
+import { place, labels } from '../place.ts';
+---
+<html lang="en"><body><Reviews place={{ ...place, reviews: place.reviews.slice(0, 1) }} labels={labels} layout="slider" /></body></html>

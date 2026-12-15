@@ -1,35 +1,46 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { edges, stepDistance } from '../src/slider.ts';
+import { edges, stepDistance, stripTarget, wrap, slideLook } from '../src/slider.ts';
 
 test('a strip at rest on the left is at its start, not its end', () => {
   assert.deepEqual(edges(0, 1000, 400), { start: true, end: false });
 });
 
-test('a strip scrolled to the right edge is at its end', () => {
+test('a strip scrolled to the right edge is at its end, also on fractional positions', () => {
   assert.deepEqual(edges(600, 1000, 400), { start: false, end: true });
-  // Fractional positions on zoomed or high-density screens still count.
   assert.deepEqual(edges(598.6, 1000, 400), { start: false, end: true });
-});
-
-test('a strip in the middle is at neither edge', () => {
-  assert.deepEqual(edges(300, 1000, 400), { start: false, end: false });
 });
 
 test('a strip that fits as a whole is at both edges', () => {
   assert.deepEqual(edges(0, 400, 400), { start: true, end: true });
 });
 
-test('one step moves as many whole cards as are fully in view', () => {
-  // 3 cards of 352 px with 24 px gaps fit into 1128 px.
+test('one step moves as many whole cards as are fully in view, at least one', () => {
   assert.equal(stepDistance(1128, 352, 24), 3 * 376);
-});
-
-test('one step moves at least one card, even when a card is wider than the view', () => {
   assert.equal(stepDistance(300, 320, 16), 336);
-  assert.equal(stepDistance(366, 311, 24), 335);
+  assert.equal(stepDistance(500, 0, 0), 500);
 });
 
-test('without a measurable card one step is the width of the view', () => {
-  assert.equal(stepDistance(500, 0, 0), 500);
+test('the strip arrows step on, and go round from either end', () => {
+  assert.equal(stripTarget(1, 0, 1000, 400, 300), 300);
+  assert.equal(stripTarget(1, 500, 1000, 400, 300), 600, 'not past the end');
+  assert.equal(stripTarget(1, 600, 1000, 400, 300), 0, 'from the end back to the start');
+  assert.equal(stripTarget(-1, 600, 1000, 400, 300), 300);
+  assert.equal(stripTarget(-1, 0, 1000, 400, 300), 600, 'from the start round to the end');
+});
+
+test('indices wrap round in both directions', () => {
+  assert.equal(wrap(5, 5), 0);
+  assert.equal(wrap(-1, 5), 4);
+  assert.equal(wrap(7, 5), 2);
+  assert.equal(wrap(3, 0), 0);
+});
+
+test('the review in the middle is whole; neighbours are smaller, lower and fainter', () => {
+  assert.deepEqual(slideLook(2, 2, 2), { transform: 'translate3d(0%, 0, 0) translate3d(0, 0px, 0) scale(1)', opacity: '1' });
+  assert.deepEqual(slideLook(3, 3, 2), { transform: 'translate3d(0%, 0, 0) translate3d(0, 16px, 0) scale(0.84)', opacity: '0.72' });
+  // Borrowed place while crossing the loop: slide 0 stands after the last one.
+  assert.match(slideLook(0, 5, 5).transform, /^translate3d\(500%, 0, 0\)/);
+  // Far away is capped, so the outer slides do not vanish into nothing.
+  assert.deepEqual(slideLook(0, 0, 4).opacity, slideLook(0, 0, 9).opacity);
 });

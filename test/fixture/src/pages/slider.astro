@@ -3,9 +3,10 @@ import Reviews from '../../../../src/Reviews.astro';
 import { place, labels } from '../place.ts';
 ---
 <html lang="de"><body>
-  <Reviews place={place} layout="slider"
-    labels={{ ...labels, prev: 'Vorherige Bewertungen', next: 'Nächste Bewertungen', readMore: 'Weiterlesen', readLess: 'Weniger anzeigen' }}>
+  <Reviews place={place} layout="slider" summary={false}
+    labels={{ ...labels, prev: 'Vorherige Bewertung', next: 'Nächste Bewertung', close: 'Schließen', dialog: 'Bewertung' }}>
     <span slot="prev" class="site-icon-prev"></span>
     <span slot="next" class="site-icon-next"></span>
+    <span slot="close" class="site-icon-close"></span>
   </Reviews>
 </body></html>

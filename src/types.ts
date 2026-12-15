@@ -45,18 +45,20 @@ export interface ReviewsLabels {
   stars: string;
   /** Next to the average: "{count} Bewertungen auf Google". */
   count: string;
-  /** Under a shortened review: "Auf Google weiterlesen". */
+  /** The link to the review on Google: "Auf Google ansehen". In the slider
+   *  it stands in the large view only. */
   more: string;
   /** Google wants its reviews attributed: "Bewertungen von Google". */
   source: string;
-  /** Slider only: the arrow buttons, read out. "Vorherige Bewertungen". */
+  /** Slider only: the arrow buttons of the strip and of the large view, read
+   *  out. "Vorherige Bewertung". */
   prev?: string;
-  /** Slider only: "Nächste Bewertungen". */
+  /** Slider only: "Nächste Bewertung". */
   next?: string;
   /** Slider only: the name of the strip for screen readers; `source` if left out. */
   list?: string;
-  /** Slider only: opens a text that was cut short. "Weiterlesen". */
-  readMore?: string;
-  /** Slider only: closes it again. "Weniger anzeigen". */
-  readLess?: string;
+  /** Slider only: the close button of the large view. "Schließen". */
+  close?: string;
+  /** Slider only: the name of the large view, announced as a dialog; `source` if left out. */
+  dialog?: string;
 }
