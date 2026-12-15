@@ -1,6 +1,6 @@
 {
   "name": "@ms/astro-google-reviews",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Google rating and reviews for Astro sites — one query, one component, for all of them.",
   "type": "module",
   "private": true,

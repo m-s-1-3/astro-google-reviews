@@ -13,7 +13,7 @@ Two parts that can be used on their own:
 ## Installation
 
 ```
-npm i git+https://github.com/m-s-1-3/astro-google-reviews.git#v1.0.0
+npm i git+https://github.com/m-s-1-3/astro-google-reviews.git#v1.1.0
 ```
 
 ```astro
@@ -42,9 +42,69 @@ The labels are the site's own texts, so a German site passes German ones
 the gallery: the containers build without keys and without tokens. Nothing
 here is secret; the Google key is in no file of the package.
 
-The version is pinned to a tag (`#v1.0.0`), not a branch.
+The version is pinned to a tag (`#v1.1.0`), not a branch.
 
-## What you need from Google
+## Two sources — which one?
+
+| | `fetchPlaceReviews` | `fetchServiceReviews` |
+|---|---|---|
+| Talks to | Google's Places API (New) directly | our central service grapi (`https://grapi.seeland.dev`) |
+| Site needs | a Google API key + place id | a site token + place id(s) — **no Google key** |
+| Reviews | at most the five Google hands out | everything grapi has collected over time (more than five), filterable |
+| Use for | stand-alone projects without access to grapi | all our customer sites |
+
+Both return the same `PlaceReviews`, so `<Reviews>` works with either.
+
+### Reading from grapi
+
+Env names a site should use (build variables, never in the repository):
+
+```
+REVIEWS_API_URL=https://grapi.seeland.dev
+REVIEWS_API_TOKEN=…        # the site token; secret
+GOOGLE_PLACE_ID=ChIJ…
+```
+
+```astro
+---
+import Reviews from '@ms/astro-google-reviews/Reviews.astro';
+import { fetchServiceReviews } from '@ms/astro-google-reviews/fetch';
+
+const place = await fetchServiceReviews({
+  baseUrl: import.meta.env.REVIEWS_API_URL,
+  token: import.meta.env.REVIEWS_API_TOKEN,
+  placeId: import.meta.env.GOOGLE_PLACE_ID,
+  limit: 12,
+  language: 'en',
+});
+---
+```
+
+```ts
+fetchServiceReviews({ baseUrl, token, placeId | placeIds, limit?, minRating?, withText?, sort?, language?, avatars?, timeoutMs?, fetch? })
+```
+
+| Option | Default | Purpose |
+|---|---|---|
+| `placeId` / `placeIds` | — | one place gives one `PlaceReviews`; `placeIds` gives an array, one per place in the order asked, each with its own reviews |
+| `limit` | service: 10 | 1 to 100 (the service's limit applies to the whole answer) |
+| `minRating` | service: 1 | 1 to 5; the average is never touched |
+| `withText` | service: `true` | leave out reviews without text |
+| `sort` | service: `newest` | `newest`, `rating`, `random` (one order per day) |
+| `language` | `de` | language of "3 months ago" — grapi has no such text, it is worked out from `publishedAt` |
+| `avatars` | `false` | absolute avatar URLs on the service; see below |
+| `timeoutMs` | `10000` | give up after this |
+
+Errors are `GoogleReviewsError` with the status and the service's message
+(`401 site token is not valid`, `403 place … is not allowed for this site`,
+5xx, timeout, an answer that is not JSON). **The token never appears in an
+error message.** As ever, whether a build fails on it is the site's decision.
+
+**Avatars:** grapi serves reviewers' pictures itself, but a site must neither
+hot-link nor commit them. `authorPhoto` stays empty unless `avatars: true`
+(then it is an absolute URL on the service, and `<Reviews photos>` shows it).
+
+## What you need from Google (direct source only)
 
 | | Where from |
 |---|---|
@@ -99,9 +159,10 @@ Google who visits the page and, on a German site, needs consent. Without
 **not a single request to third parties**. If you want the photos and have
 sorted out consent: `<Reviews photos … />`.
 
-**At most five reviews.** The Places API hands out no more, and Google decides
-which five. For "all reviews" there is the link to Google (`place.url`), not a
-second way around the API.
+**At most five reviews from Google directly.** The Places API hands out no
+more, and Google decides which five. grapi collects daily and keeps every
+review it has seen, so with `fetchServiceReviews` you can show more; for
+"all reviews" there is always the link to Google (`place.url`).
 
 ## Styling
 
@@ -146,7 +207,7 @@ nothing and ships no script.
 npm test
 ```
 
-Nine cases against a mocked `fetch`: URL and headers of the request, the
+Cases against a mocked `fetch` (`test/fetch.test.ts` for Google, `test/service.test.ts` for grapi): URL and headers of the request, the
 mapping to `PlaceReviews`, the filters, a place without reviews, refusal and
 outage. The names in the test data are placeholders on purpose ("Testperson
 A") — nothing in them may be mistaken for a real review.
