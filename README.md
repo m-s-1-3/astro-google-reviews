@@ -197,10 +197,15 @@ import Icon from '../components/Icon.astro';
 - Scrolling is native: swipe, trackpad and (once the strip has the focus) the
   arrow keys; it snaps to the cards. No autoplay, no visible scrollbar. The
   next card is cut off at the edge, which shows that there is more.
-- Arrow buttons appear only with a mouse or trackpad (`hover: hover` and
-  `pointer: fine`), only once the script runs and only when the cards do not
-  fit. They go round: from the last card back to the first and the other way.
-  They lie over the edges of the strip, so showing them moves nothing.
+- Arrow buttons come as one pair that never lies over the cards: centred
+  under the strip on phones, above the strip and flush right from 40rem
+  (`--gr-steps-room` is the room kept free for it, `--gr-step-lift` the
+  distance from the strip's top edge to the buttons, so a site can move the
+  pair into the row of its own heading). They appear only once the script
+  runs and only when the cards do not fit. They go round: from the last card
+  back to the first and the other way. The look is quiet: transparent, a
+  fine line, no shadow; the accent colour shows on hover and keyboard focus
+  only. The hit area is 44px.
   Swiping itself has ends; an endless strip like the gallery's (`loop`) needs
   copies of every card and repositioning in the middle of gestures, which was
   not worth it for a handful of reviews.
@@ -265,11 +270,15 @@ it**:
 | `--gr-lines` | `7` | lines after which a text is cut short |
 | `--gr-muted` | `rgb(0 0 0 / .6)` | date and attribution |
 | `--gr-slide` | `min(85%, 22rem)` | slider: width of one card |
-| `--gr-step-size` | `3rem` | slider: arrow buttons |
-| `--gr-step-bg` | `#fff` | slider: button background |
+| `--gr-step-size` | `2.75rem` | slider: arrow buttons (hit area) |
+| `--gr-step-bg` | `transparent` | slider: button background |
 | `--gr-step-color` | `currentColor` | slider: button icon |
-| `--gr-step-border` | `1px solid rgb(0 0 0 / .12)` | slider: button border |
-| `--gr-step-shadow` | `0 2px 8px rgb(0 0 0 / .15)` | slider: button shadow |
+| `--gr-step-border` | `1px solid rgb(0 0 0 / .16)` | slider: button border |
+| `--gr-step-shadow` | `none` | slider: button shadow |
+| `--gr-step-hover-bg` | `--gr-accent` | slider: button background on hover and focus |
+| `--gr-step-hover-color` | `#fff` | slider: button icon on hover and focus |
+| `--gr-step-lift` | `.75rem` | slider: from 40rem, gap between strip and pair |
+| `--gr-steps-room` | step size + `--gr-gap` | slider: from 40rem, room above the strip for the pair |
 | `--gr-room` | `.75rem` | slider: room around the cards for the hover zoom |
 | `--gr-hover-scale` | `1.03` | slider: card size on hover |
 | `--gr-hover-shadow` | `0 12px 30px rgb(0 0 0 / .25)` | slider: card shadow on hover |

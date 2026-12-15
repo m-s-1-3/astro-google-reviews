@@ -115,3 +115,24 @@ test('the slider ships its script once, without inline handlers', async () => {
   assert.ok(!/\bon[a-z]+="/.test(html), 'no inline event handlers (CSP)');
   assert.ok((await readdir(outDir)).length > 0);
 });
+
+test('the strip arrows are one pair in their own wrapper, outside the strip', async () => {
+  const html = await page('slider');
+  const pair = html.match(/<\/ul>[\s\S]*?<div class="gr-steps">([\s\S]*?)<\/div>/)?.[1];
+  assert.ok(pair, 'pair wrapper missing');
+  assert.equal(count(pair, 'data-gr-step='), 2);
+  assert.ok(pair.indexOf('data-gr-step="-1"') < pair.indexOf('data-gr-step="1"'));
+});
+
+test('the arrows never lie over the cards: pair above the strip, or below it on phones', async () => {
+  const src = await readFile(fileURLToPath(new URL('../src/Reviews.astro', import.meta.url)), 'utf8');
+  const rule = (sel: string) => src.match(new RegExp(`${sel.replace(/[.[\]]/g, '\\$&')}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
+  const step = rule('.gr-step');
+  assert.ok(!/position:\s*absolute/.test(step) && !/top:\s*50%/.test(step), 'a single arrow must not be placed over the strip');
+  assert.ok(!/gr-step-(prev|next)\s*\{[^}]*(left|right):/.test(src), 'no arrow hangs over the strip edges');
+  assert.match(src, /@media \(min-width: 40rem\)[\s\S]*\.gr-steps \{[^}]*bottom: calc\(100% \+ var\(--gr-step-lift/);
+  assert.match(step, /min-width|width: var\(--gr-step-size, 2\.75rem\)/);
+  assert.match(step, /box-shadow: none|var\(--gr-step-shadow, none\)/);
+  assert.match(src, /\.gr-step:focus-visible/);
+  assert.match(src, /\.gr-step:hover[^{]*\{[^}]*var\(--gr-step-hover-bg/);
+});

@@ -144,15 +144,17 @@ const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.1
       </ul>
       <Fragment set:html={NOSCRIPT_FULL_TEXT} />
 
-      {/* Hidden until the script is there: without it they would do nothing.
-          They lie over the strip's edges, so showing them moves nothing. They
-          go round: after the last card comes the first. */}
-      <button type="button" class="gr-step gr-step-prev" data-gr-step="-1" aria-controls={stripId} aria-label={labels.prev ?? 'Previous reviews'}>
-        <Fragment set:html={prevIcon} />
-      </button>
-      <button type="button" class="gr-step gr-step-next" data-gr-step="1" aria-controls={stripId} aria-label={labels.next ?? 'Next reviews'}>
-        <Fragment set:html={nextIcon} />
-      </button>
+      {/* One pair, never over the cards. Hidden until the script is there:
+          without it they would do nothing. They go round: after the last card
+          comes the first. */}
+      <div class="gr-steps">
+        <button type="button" class="gr-step gr-step-prev" data-gr-step="-1" aria-controls={stripId} aria-label={labels.prev ?? 'Previous reviews'}>
+          <Fragment set:html={prevIcon} />
+        </button>
+        <button type="button" class="gr-step gr-step-next" data-gr-step="1" aria-controls={stripId} aria-label={labels.next ?? 'Next reviews'}>
+          <Fragment set:html={nextIcon} />
+        </button>
+      </div>
 
       {/* The large view: a native modal dialog, so Escape, the focus trap and
           the inert page behind come from the browser. Closed, it is not
@@ -277,20 +279,27 @@ const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.1
     .gr-strip > .gr-card:hover { transform: scale(var(--gr-hover-scale, 1.03)); box-shadow: var(--gr-hover-shadow, 0 12px 30px rgb(0 0 0 / .25)); }
   }
 
+  /* The arrow pair never lies over the cards. On phones it stands centred
+     under the strip. From 40rem it sits above the strip, flush right, in the
+     room the band keeps free (`--gr-steps-room`); `--gr-step-lift` is the
+     distance from the strip's top edge up to the buttons' lower edge, so a
+     site can move the pair into the row of its own heading. */
+  .gr-steps { display: none; justify-content: center; gap: .75rem; margin-top: var(--gr-gap, 1.5rem); }
   .gr-step {
-    position: absolute; top: 50%; z-index: 1; display: none; place-items: center;
-    width: var(--gr-step-size, 3rem); height: var(--gr-step-size, 3rem); padding: 0; border-radius: 50%;
-    border: var(--gr-step-border, 1px solid rgb(0 0 0 / .12)); background: var(--gr-step-bg, #fff); color: var(--gr-step-color, currentColor);
-    box-shadow: var(--gr-step-shadow, 0 2px 8px rgb(0 0 0 / .15)); cursor: pointer;
-    transform: translateY(-50%);
+    display: grid; place-items: center; flex: none;
+    width: var(--gr-step-size, 2.75rem); height: var(--gr-step-size, 2.75rem); padding: 0; border-radius: 50%;
+    border: var(--gr-step-border, 1px solid rgb(0 0 0 / .16)); background: var(--gr-step-bg, transparent); color: var(--gr-step-color, currentColor);
+    box-shadow: var(--gr-step-shadow, none); cursor: pointer;
+    transition: background-color .2s ease, border-color .2s ease, color .2s ease;
   }
-  .gr-step-prev { left: calc(var(--gr-step-size, 3rem) / -2); }
-  .gr-step-next { right: calc(var(--gr-step-size, 3rem) / -2); }
+  .gr-step:hover { background: var(--gr-step-hover-bg, var(--gr-accent, #1a73e8)); border-color: var(--gr-step-hover-bg, var(--gr-accent, #1a73e8)); color: var(--gr-step-hover-color, #fff); }
   .gr-chevron { width: 1.4rem; height: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-  .gr-step:focus-visible { outline: 2px solid var(--gr-accent, #1a73e8); outline-offset: 2px; }
-  /* Buttons only with a mouse or trackpad, only with the script, only when there is somewhere to go. */
-  @media (hover: hover) and (pointer: fine) {
-    .gr-slider[data-gr-ready]:not([data-gr-fits]) .gr-step { display: grid; }
+  .gr-step:focus-visible { outline: 2px solid var(--gr-accent, #1a73e8); outline-offset: 2px; background: var(--gr-step-hover-bg, var(--gr-accent, #1a73e8)); border-color: var(--gr-step-hover-bg, var(--gr-accent, #1a73e8)); color: var(--gr-step-hover-color, #fff); }
+  /* Only with the script, and only when there is somewhere to go. */
+  .gr-slider[data-gr-ready]:not([data-gr-fits]) .gr-steps { display: flex; }
+  @media (min-width: 40rem) {
+    .gr-band { margin-top: var(--gr-steps-room, calc(var(--gr-step-size, 2.75rem) + var(--gr-gap, 1.5rem))); }
+    .gr-steps { position: absolute; right: 0; bottom: calc(100% + var(--gr-step-lift, .75rem)); margin-top: 0; z-index: 1; }
   }
   @media (prefers-reduced-motion: reduce) {
     .gr-strip { scroll-behavior: auto; }
