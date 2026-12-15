@@ -1,0 +1,19 @@
+{
+  "scope": "branch",
+  "ref": null,
+  "label": "branch-feat-grapi-source",
+  "base": "2129aa2ed18775e14c419c948a528f16507ac674",
+  "target": "26fb94758c957e256c5d82c746d4170bc0abda83",
+  "full": false,
+  "files": [
+    "README.md",
+    "package-lock.json",
+    "package.json",
+    "src/Reviews.astro",
+    "src/fetch.ts",
+    "src/safe-url.ts",
+    "test/safe-url.test.ts",
+    "test/service.test.ts"
+  ],
+  "run": "26fb94758c95-70103e15"
+}
