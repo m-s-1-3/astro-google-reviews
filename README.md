@@ -7,13 +7,14 @@ Two parts that can be used on their own:
 
 - **`fetch`** asks the Places API (New) about a place: average, count and the
   reviews Google hands out.
-- **`Reviews.astro`** shows them: rating with stars, the reviews as cards, the
+- **`Reviews.astro`** shows them: rating with stars, the reviews as cards
+  (a wrapping grid, or since 1.2.0 a strip that scrolls sideways), the
   attribution to Google.
 
 ## Installation
 
 ```
-npm i git+https://github.com/m-s-1-3/astro-google-reviews.git#v1.1.0
+npm i git+https://github.com/m-s-1-3/astro-google-reviews.git#v1.2.0
 ```
 
 ```astro
@@ -42,7 +43,7 @@ The labels are the site's own texts, so a German site passes German ones
 the gallery: the containers build without keys and without tokens. Nothing
 here is secret; the Google key is in no file of the package.
 
-The version is pinned to a tag (`#v1.1.0`), not a branch.
+The version is pinned to a tag (`#v1.2.0`), not a branch.
 
 ## Two sources — which one?
 
@@ -164,6 +165,59 @@ more, and Google decides which five. grapi collects daily and keeps every
 review it has seen, so with `fetchServiceReviews` you can show more; for
 "all reviews" there is always the link to Google (`place.url`).
 
+## Slider layout (since 1.2.0)
+
+`layout="slider"` puts the cards side by side in one row that scrolls
+sideways. The default stays `grid`: without the prop nothing changes, not the
+markup and not the absence of any script.
+
+```astro
+---
+import Icon from '../components/Icon.astro';
+---
+<Reviews place={place} layout="slider" labels={{
+  stars: '{rating} von 5 Sternen',
+  count: '{count} Bewertungen auf Google',
+  more: 'Auf Google ansehen',
+  source: 'Bewertungen von Google',
+  prev: 'Vorherige Bewertungen',
+  next: 'Nächste Bewertungen',
+  readMore: 'Weiterlesen',
+  readLess: 'Weniger anzeigen',
+}}>
+  <Icon slot="prev" name="chevron-left" />
+  <Icon slot="next" name="chevron-right" />
+</Reviews>
+```
+
+- **Scrolling is native.** Swipe, trackpad and (once the strip has the focus)
+  the arrow keys move it; it snaps to the cards. No autoplay. The next card is
+  cut off at the edge, which shows that there is more. Without JavaScript all
+  of this still works.
+- **Arrow buttons** appear only with a mouse or trackpad
+  (`hover: hover` and `pointer: fine`), only once the script runs and only
+  when the cards do not fit. At the start and at the end they are
+  `aria-disabled` (not `disabled`, so the keyboard focus stays where it is).
+  They lie over the edges of the strip, so showing them moves nothing.
+- **Icons are the site's:** slots `prev` and `next`. Without them the buttons
+  draw a plain chevron.
+- **Long texts** are cut after `--gr-lines` lines. Where a text really was cut,
+  the script shows "read more" (`labels.readMore` / `labels.readLess`) next to
+  the link to Google, in a foot row every card has anyway. Cards in the row
+  are equally high.
+- **Reduced motion:** with `prefers-reduced-motion: reduce` the arrows jump
+  instead of gliding.
+- **Script and CSP:** one small module script, written into the page only
+  where a slider is rendered; no inline handlers. If the site lists script
+  hashes in its CSP, the hash of this script has to be added (and renewed when
+  the package changes it). It also runs after Astro's client-side navigation
+  (`astro:page-load`).
+- **No visible scrollbar** on the strip.
+
+Labels for the slider (all optional; English fallbacks): `prev`, `next`,
+`list` (name of the strip for screen readers, defaults to `source`),
+`readMore`, `readLess`.
+
 ## Styling
 
 Everything hangs on CSS variables. The defaults sit in the `var()` fallbacks,
@@ -183,13 +237,20 @@ it**:
 | `--gr-card-min` | `18rem` | minimum card width before wrapping |
 | `--gr-lines` | `7` | lines after which a text is cut short |
 | `--gr-muted` | `rgb(0 0 0 / .6)` | date and attribution |
+| `--gr-slide` | `min(85%, 22rem)` | slider: width of one card |
+| `--gr-step-size` | `3rem` | slider: arrow buttons |
+| `--gr-step-bg` | `#fff` | slider: button background |
+| `--gr-step-color` | `currentColor` | slider: button icon |
+| `--gr-step-border` | `1px solid rgb(0 0 0 / .12)` | slider: button border |
+| `--gr-step-shadow` | `0 2px 8px rgb(0 0 0 / .15)` | slider: button shadow |
 
 ```css
 .my-reviews { --gr-accent: #3f7d1f; --gr-radius: 1.5rem; }
 ```
 
-The component inherits typeface and font size from the page. It animates
-nothing and ships no script.
+The component inherits typeface and font size from the page. The grid
+animates nothing and ships no script; the slider ships the one script
+described above.
 
 ## Google's terms
 
@@ -209,12 +270,16 @@ npm test
 
 Cases against a mocked `fetch` (`test/fetch.test.ts` for Google, `test/service.test.ts` for grapi): URL and headers of the request, the
 mapping to `PlaceReviews`, the filters, a place without reviews, refusal and
-outage. The names in the test data are placeholders on purpose ("Testperson
+outage. `test/slider.test.ts` covers the arithmetic of the slider (edges,
+step width); `test/render.test.ts` builds the fixture site in `test/fixture/`
+with Astro and checks the rendered grid (unchanged, no script) and slider
+(strip, labels, slots, one script). The names in the test data are placeholders on purpose ("Testperson
 A") — nothing in them may be mistaken for a real review.
 
 ## Used by
 
 - `zap_ambroz` — fetched while building; without a key or without reviews the
   site shows statements from the practice instead
+- `dl-lehmann` — via grapi, as a slider on the home page
 - `lvm-stephan` — two places, fetched while building, with recorded reviews as
   fallback
