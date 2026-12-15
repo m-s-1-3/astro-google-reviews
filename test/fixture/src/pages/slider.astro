@@ -1,0 +1,11 @@
+---
+import Reviews from '../../../../src/Reviews.astro';
+import { place, labels } from '../place.ts';
+---
+<html lang="de"><body>
+  <Reviews place={place} layout="slider"
+    labels={{ ...labels, prev: 'Vorherige Bewertungen', next: 'Nächste Bewertungen', readMore: 'Weiterlesen', readLess: 'Weniger anzeigen' }}>
+    <span slot="prev" class="site-icon-prev"></span>
+    <span slot="next" class="site-icon-next"></span>
+  </Reviews>
+</body></html>

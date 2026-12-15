@@ -49,4 +49,14 @@ export interface ReviewsLabels {
   more: string;
   /** Google wants its reviews attributed: "Bewertungen von Google". */
   source: string;
+  /** Slider only: the arrow buttons, read out. "Vorherige Bewertungen". */
+  prev?: string;
+  /** Slider only: "Nächste Bewertungen". */
+  next?: string;
+  /** Slider only: the name of the strip for screen readers; `source` if left out. */
+  list?: string;
+  /** Slider only: opens a text that was cut short. "Weiterlesen". */
+  readMore?: string;
+  /** Slider only: closes it again. "Weniger anzeigen". */
+  readLess?: string;
 }

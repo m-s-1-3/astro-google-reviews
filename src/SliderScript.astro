@@ -1,0 +1,13 @@
+---
+/** The script of the slider, in a component of its own: Astro writes a
+ *  component's script into the page only where the component is rendered, so
+ *  the default grid stays without any script. */
+---
+<script>
+  import { init } from './slider.ts';
+
+  init();
+  // Client-side navigation (Astro's ClientRouter) swaps the page without
+  // running module scripts again; set up the sliders of the new page.
+  document.addEventListener('astro:page-load', () => init());
+</script>
