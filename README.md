@@ -241,6 +241,13 @@ text with the link to Google under it.
 **`summary={false}`** (any layout) leaves out the line with average, stars
 and count; the source line then links to the place on Google.
 
+**Dragging:** with a mouse the strip can be dragged sideways while the left
+button is held (cursor `grab`/`grabbing`); on release it settles softly on the
+nearest card (instantly under `prefers-reduced-motion`). A drag of more than
+about 5 px never opens the large view; a plain click, Enter and Space do.
+Touch and pen keep the native swipe, and a strip whose cards all fit is not
+draggable.
+
 **Script and CSP:** one module script, written into the page only where a
 slider is rendered; no inline handlers. Astro inlines it or emits it as a
 same-origin file depending on its size; inlined, its hash belongs in the

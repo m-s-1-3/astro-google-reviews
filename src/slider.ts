@@ -24,6 +24,8 @@
 const SLACK = 2;
 /** Movement after which a press is a swipe and no longer a click. */
 const TAP = 8;
+/** Movement after which a mouse press on the strip is a drag. */
+const DRAG = 5;
 const EASE = 'cubic-bezier(0.22, 0.61, 0.36, 1)';
 const STEP_MS = 300;
 const OPEN_MS = 380;
@@ -49,6 +51,32 @@ export function stripTarget(direction: number, left: number, scrollWidth: number
   const at = edges(left, scrollWidth, clientWidth);
   if (direction > 0) return at.end ? 0 : Math.min(max, left + distance);
   return at.start ? max : Math.max(0, left - distance);
+}
+
+/** Only a mouse drags the strip; touch and pen keep the native swipe. */
+export function canDrag(pointerType: string, button: number): boolean {
+  return pointerType === 'mouse' && button === 0;
+}
+
+/** Whether a press has moved far enough to be a drag and not a click. */
+export function dragPast(dx: number, dy: number): boolean {
+  return Math.hypot(dx, dy) > DRAG;
+}
+
+/** Where the strip stands while dragged: it follows the pointer, inside its range. */
+export function dragLeft(startLeft: number, startX: number, x: number, max: number): number {
+  return Math.max(0, Math.min(Math.max(0, max), startLeft - (x - startX)));
+}
+
+/** The card start nearest to `left` (at most `max`): where a released drag settles. */
+export function snapTarget(starts: number[], left: number, max: number): number {
+  let best = left;
+  let dist = Infinity;
+  for (const s of starts) {
+    const d = Math.abs(s - left);
+    if (d < dist) { dist = d; best = s; }
+  }
+  return Math.max(0, Math.min(Math.max(0, max), best));
 }
 
 /** Index `i` brought back into `0 … n-1`. */
@@ -103,6 +131,57 @@ function setup(root: HTMLElement): void {
       strip.scrollTo({ left, behavior: calm() ? 'instant' : 'smooth' });
     });
   }
+
+  /* Mouse drag: the cards follow the pointer while the primary button is
+     held. Touch and pen keep the native swipe. Snapping and smooth scrolling
+     are switched off while dragging (`data-gr-drag`) and the strip settles on
+     the nearest card on release. */
+  let dragId: number | null = null, dragX = 0, dragY = 0, dragFrom = 0, dragging = false, dragged = false;
+  const endDrag = (settle: boolean) => {
+    const was = dragging;
+    if (dragId !== null && strip.hasPointerCapture?.(dragId)) strip.releasePointerCapture(dragId);
+    dragId = null; dragging = false;
+    root.removeAttribute('data-gr-drag');
+    if (!was) return;
+    if (settle) {
+      const s = strip.getBoundingClientRect();
+      const room = parseFloat(getComputedStyle(strip).paddingLeft) || 0;
+      const starts = cards.map((b) => {
+        const c = b.closest<HTMLElement>('.gr-card')!.getBoundingClientRect();
+        return strip.scrollLeft + c.left - s.left - room;
+      });
+      const left = snapTarget(starts, strip.scrollLeft, strip.scrollWidth - strip.clientWidth);
+      strip.scrollTo({ left, behavior: calm() ? 'instant' : 'smooth' });
+    }
+    // The click that ends a drag comes right after the release.
+    window.setTimeout(() => { dragged = false; }, 0);
+  };
+  strip.addEventListener('pointerdown', (e) => {
+    dragged = false;
+    if (!canDrag(e.pointerType, e.button) || root.hasAttribute('data-gr-fits')) return;
+    dragId = e.pointerId; dragX = e.clientX; dragY = e.clientY; dragFrom = strip.scrollLeft; dragging = false;
+  });
+  strip.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== dragId) return;
+    if (!(e.buttons & 1)) { endDrag(true); return; }
+    if (!dragging) {
+      if (!dragPast(e.clientX - dragX, e.clientY - dragY)) return;
+      dragging = true; dragged = true;
+      root.setAttribute('data-gr-drag', '');
+      strip.setPointerCapture(e.pointerId);
+      getSelection()?.removeAllRanges();
+    }
+    strip.scrollLeft = dragLeft(dragFrom, dragX, e.clientX, strip.scrollWidth - strip.clientWidth);
+  });
+  strip.addEventListener('pointerup', (e) => { if (e.pointerId === dragId) endDrag(true); });
+  strip.addEventListener('pointercancel', (e) => { if (e.pointerId === dragId) endDrag(true); });
+  strip.addEventListener('lostpointercapture', (e) => { if (e.pointerId === dragId) endDrag(true); });
+  strip.addEventListener('dragstart', (e) => { if (dragId !== null) e.preventDefault(); });
+  strip.addEventListener('click', (e) => {
+    if (!dragged) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
+  window.addEventListener('blur', () => endDrag(true));
 
   /** Brings card `i` into the strip if it is not wholly in view — at once,
    *  nobody sees the strip while the large view covers it. */

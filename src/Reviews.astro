@@ -271,6 +271,16 @@ const STAR = 'M12 2.6l2.9 5.9 6.5.9-4.700 4.600 1.100 6.500L12 17.400l-5.800 3.1
     margin: 0; padding: 1.5rem; border: 0; border-radius: inherit; background: none;
     color: inherit; font: inherit; text-align: left; cursor: pointer;
   }
+  /* A mouse drags the strip: grab, grabbing while held, no snapping (it
+     fights the pointer), no selecting and no native drag of images or links
+     meanwhile. Only with JS and only where the cards do not all fit. */
+  @media (hover: hover) and (pointer: fine) {
+    .gr-slider[data-gr-ready]:not([data-gr-fits]) .gr-strip,
+    .gr-slider[data-gr-ready]:not([data-gr-fits]) .gr-open { cursor: grab; }
+    .gr-slider[data-gr-drag][data-gr-ready] .gr-strip, .gr-slider[data-gr-drag][data-gr-ready] .gr-strip * { cursor: grabbing; }
+  }
+  .gr-slider[data-gr-drag] .gr-strip { scroll-snap-type: none; scroll-behavior: auto; user-select: none; -webkit-user-select: none; }
+  .gr-strip img, .gr-strip a { -webkit-user-drag: none; }
   .gr-open:focus-visible { outline: 2px solid var(--gr-accent, #1a73e8); outline-offset: 2px; }
   .gr-nojs { display: inline-block; margin: 0 1.5rem 1.5rem; }
   /* Only where a mouse hovers, never under a finger (no hover that sticks),

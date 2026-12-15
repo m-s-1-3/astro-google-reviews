@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { edges, stepDistance, stripTarget, wrap, slideLook } from '../src/slider.ts';
+import { edges, stepDistance, stripTarget, wrap, slideLook, canDrag, dragPast, dragLeft, snapTarget } from '../src/slider.ts';
 
 test('a strip at rest on the left is at its start, not its end', () => {
   assert.deepEqual(edges(0, 1000, 400), { start: true, end: false });
@@ -43,4 +43,32 @@ test('the review in the middle is whole; neighbours are smaller, lower and faint
   assert.match(slideLook(0, 5, 5).transform, /^translate3d\(500%, 0, 0\)/);
   // Far away is capped, so the outer slides do not vanish into nothing.
   assert.deepEqual(slideLook(0, 0, 4).opacity, slideLook(0, 0, 9).opacity);
+});
+
+test('only a mouse with the primary button drags the strip; touch and pen keep their native swipe', () => {
+  assert.equal(canDrag('mouse', 0), true);
+  assert.equal(canDrag('mouse', 2), false);
+  assert.equal(canDrag('touch', 0), false);
+  assert.equal(canDrag('pen', 0), false);
+});
+
+test('a press becomes a drag only past about five pixels', () => {
+  assert.equal(dragPast(3, 3), false);
+  assert.equal(dragPast(4, 0), false);
+  assert.equal(dragPast(-6, 1), true);
+  assert.equal(dragPast(0, 6), true);
+});
+
+test('the strip follows the pointer, held inside its own range', () => {
+  assert.equal(dragLeft(100, 500, 450, 600), 150);
+  assert.equal(dragLeft(100, 500, 700, 600), 0, 'not before the start');
+  assert.equal(dragLeft(500, 500, 300, 600), 600, 'not past the end');
+});
+
+test('on release the strip settles on the nearest card, never past the end', () => {
+  const starts = [0, 376, 752, 1128];
+  assert.equal(snapTarget(starts, 150, 900), 0);
+  assert.equal(snapTarget(starts, 250, 900), 376);
+  assert.equal(snapTarget(starts, 1000, 900), 900, 'clamped to the end');
+  assert.equal(snapTarget([], 40, 900), 40);
 });
